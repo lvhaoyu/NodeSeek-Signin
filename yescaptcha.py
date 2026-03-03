@@ -22,7 +22,8 @@ class YesCaptchaSolver:
         max_retries: int = 20,
         retry_interval: int = 3,
         timeout: int = 60,
-        advanced: bool = False
+        advanced: bool = False,
+        proxy: str = None
     ):
         """
         初始化 YesCaptcha 验证码解决器
@@ -34,6 +35,7 @@ class YesCaptchaSolver:
             retry_interval: 重试间隔(秒)
             timeout: 请求超时时间(秒)
             advanced: 是否使用高级解析模式(M1)
+            proxy: 代理地址，如 http://host:port 或 socks5://host:port
         """
         self.api_base_url = api_base_url
         self.create_task_url = f"{api_base_url}/createTask"
@@ -43,6 +45,7 @@ class YesCaptchaSolver:
         self.retry_interval = retry_interval
         self.timeout = timeout
         self.advanced = advanced
+        self.proxy = proxy
     
     def solve(
         self,
@@ -117,7 +120,8 @@ class YesCaptchaSolver:
                 self.create_task_url, 
                 json=data,
                 timeout=self.timeout,
-                impersonate="chrome110"
+                impersonate="chrome110",
+                proxy=self.proxy
             )
             result = response.json()
             
@@ -157,7 +161,8 @@ class YesCaptchaSolver:
                     self.get_result_url,
                     json=data,
                     timeout=self.timeout,
-                    impersonate="chrome110"
+                    impersonate="chrome110",
+                    proxy=self.proxy
                 )
                 result = response.json()
                 

@@ -73,6 +73,11 @@ def _get_impersonate_candidates() -> list[str]:
 IMPERSONATE_VERSION = _get_env_str("NS_IMPERSONATE", "chrome110")
 IMPERSONATE_CANDIDATES = _get_impersonate_candidates()
 
+# ---------------- 代理配置 ----------------
+PROXY_URL = _get_env_str("PROXY_URL", "")
+if PROXY_URL:
+    print(f"[INFO] 已启用代理: {PROXY_URL}")
+
 # ---------------- 通知模块动态加载 ----------------
 hadsend = False
 send = None
@@ -248,13 +253,15 @@ def session_login(user, password, solver_type, api_base_url, client_key):
             print("正在使用 YesCaptcha 解决验证码...")
             solver = YesCaptchaSolver(
                 api_base_url=api_base_url or "https://api.yescaptcha.com",
-                client_key=client_key
+                client_key=client_key,
+                proxy=PROXY_URL or None
             )
         else:  # 默认使用 turnstile_solver
             print("正在使用 TurnstileSolver 解决验证码...")
             solver = TurnstileSolver(
                 api_base_url=api_base_url,
-                client_key=client_key
+                client_key=client_key,
+                http_proxy=PROXY_URL or None
             )
 
         token = solver.solve(
@@ -271,7 +278,10 @@ def session_login(user, password, solver_type, api_base_url, client_key):
 
     # 优先使用环境变量指定的 IMPERSONATE_VERSION（若未设置则使用默认值），作为首次尝试的指纹
     initial_impersonate = IMPERSONATE_VERSION
-    session = requests.Session(impersonate=initial_impersonate)
+    session_kwargs = {"impersonate": initial_impersonate}
+    if PROXY_URL:
+        session_kwargs["proxy"] = PROXY_URL
+    session = requests.Session(**session_kwargs)
     print(f"[INFO] 使用初始 impersonate: {initial_impersonate}")
     session.get("https://www.nodeseek.com/signIn.html")
 
@@ -323,7 +333,10 @@ def _request_with_impersonate_fallback(method: str, url: str, *, headers: dict, 
     ordered_candidates = [IMPERSONATE_VERSION] + [v for v in IMPERSONATE_CANDIDATES if v != IMPERSONATE_VERSION]
     for ver in ordered_candidates:
         try:
-            resp = requests.request(method, url, headers=headers, json=json_data, impersonate=ver, timeout=timeout)
+            req_kwargs = {"headers": headers, "json": json_data, "impersonate": ver, "timeout": timeout}
+            if PROXY_URL:
+                req_kwargs["proxy"] = PROXY_URL
+            resp = requests.request(method, url, **req_kwargs)
             last_resp = resp
             if resp.status_code != 403:
                 return resp, ver, None

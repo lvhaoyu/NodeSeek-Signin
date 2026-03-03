@@ -20,7 +20,8 @@ class TurnstileSolver:
         client_key: str,
         max_retries: int = 20,
         retry_interval: int = 6,
-        timeout: int = 60
+        timeout: int = 60,
+        http_proxy: str = None
     ):
         """
         初始化 Turnstile 验证码解决器
@@ -31,6 +32,7 @@ class TurnstileSolver:
             max_retries: 最大重试次数
             retry_interval: 重试间隔(秒)
             timeout: 请求超时时间(秒)
+            http_proxy: HTTP 代理地址，如 http://host:port 或 socks5://host:port
         """
         self.create_task_url = f"{api_base_url}/createTask"
         self.get_result_url = f"{api_base_url}/getTaskResult"
@@ -38,6 +40,7 @@ class TurnstileSolver:
         self.max_retries = max_retries
         self.retry_interval = retry_interval
         self.timeout = timeout
+        self.proxies = {"http": http_proxy, "https": http_proxy} if http_proxy else None
     
     def solve(
         self,
@@ -87,7 +90,8 @@ class TurnstileSolver:
                 self.create_task_url, 
                 data=payload,
                 headers=headers,
-                timeout=self.timeout
+                timeout=self.timeout,
+                proxies=self.proxies
             )
             response.raise_for_status()
             
@@ -119,7 +123,8 @@ class TurnstileSolver:
                     self.get_result_url, 
                     data=result_payload,
                     headers=headers,
-                    timeout=self.timeout
+                    timeout=self.timeout,
+                    proxies=self.proxies
                 )
                 result_response.raise_for_status()
                 

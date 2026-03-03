@@ -31,6 +31,7 @@
 | `NS_RANDOM` | `true` | 传递给签到接口的 `random` 参数，用于保持请求随机性；可改为 `false` 进行调试 |
 | `RUN_AT` | `08:00-10:59` | `scheduler.py` 读取的定时配置。支持固定时间（`HH:MM`）或时间范围（`HH:MM-HH:MM`，将在区间内随机挑选） |
 | `IN_DOCKER` | 未设置 | 设为 `true` 时视为容器环境，Cookie 会写入/读取 `cookie/NS_COOKIE.txt`；用于 Docker Compose 场景 |
+| `PROXY_URL` | 未设置 | HTTP/SOCKS5 代理地址。设置后所有对 NodeSeek 及验证码服务的请求均走代理。格式示例：`http://127.0.0.1:7890`、`http://user:pass@host:port`、`socks5://127.0.0.1:1080` |
 
 ## 4. GitHub / CI 集成
 
