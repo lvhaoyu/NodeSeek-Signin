@@ -76,7 +76,9 @@ IMPERSONATE_CANDIDATES = _get_impersonate_candidates()
 # ---------------- 代理配置 ----------------
 PROXY_URL = _get_env_str("PROXY_URL", "")
 if PROXY_URL:
-    print(f"[INFO] 已启用代理: {PROXY_URL}")
+    print(f"[PROXY] ✅ 已启用代理: {PROXY_URL}")
+else:
+    print("[PROXY] ⚠️ 未配置代理（PROXY_URL 为空）")
 
 # ---------------- 通知模块动态加载 ----------------
 hadsend = False
@@ -281,6 +283,9 @@ def session_login(user, password, solver_type, api_base_url, client_key):
     session_kwargs = {"impersonate": initial_impersonate}
     if PROXY_URL:
         session_kwargs["proxy"] = PROXY_URL
+        print(f"[PROXY] 登录会话已配置代理: {PROXY_URL}")
+    else:
+        print("[PROXY] 登录会话未使用代理（PROXY_URL 未设置）")
     session = requests.Session(**session_kwargs)
     print(f"[INFO] 使用初始 impersonate: {initial_impersonate}")
     session.get("https://www.nodeseek.com/signIn.html")
@@ -336,6 +341,9 @@ def _request_with_impersonate_fallback(method: str, url: str, *, headers: dict, 
             req_kwargs = {"headers": headers, "json": json_data, "impersonate": ver, "timeout": timeout}
             if PROXY_URL:
                 req_kwargs["proxy"] = PROXY_URL
+                print(f"[PROXY] 请求 {method} {url} 通过代理: {PROXY_URL}")
+            else:
+                print(f"[PROXY] 请求 {method} {url} 未使用代理")
             resp = requests.request(method, url, **req_kwargs)
             last_resp = resp
             if resp.status_code != 403:
