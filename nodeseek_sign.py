@@ -66,26 +66,42 @@ def sign(cookie, random_mode, proxy, impersonate):
     except requests.RequestsError:
         return "failure", "网络请求失败，请检查青龙容器的网络或代理。"
 
-    if response.status_code == 401:
+    status = response.status_code
+    if status == 401:
         return "failure", "Cookie 已失效，请更新。"
-    if response.status_code == 403:
+    if status == 403:
         return "failure", "NodeSeek 拒绝了请求（HTTP 403）。"
-    if not 200 <= response.status_code < 300 and response.status_code != 404:
-        return "failure", f"NodeSeek 返回 HTTP {response.status_code}。"
+    http_error = f"NodeSeek 返回 HTTP {status}。"
+    if not 200 <= status < 300 and status not in (404, 500):
+        return "failure", http_error
 
     try:
         data = response.json()
     except ValueError:
         data = None
-    if not isinstance(data, dict):
-        return "failure", f"NodeSeek 返回了无法识别的响应（HTTP {response.status_code}）。"
+    msg = str(data.get("message") or "") if isinstance(data, dict) else ""
+    msg = " ".join(msg.replace(cookie, "[已隐藏]").split())
+    # NodeSeek can return HTTP 500 for a repeat check-in.
+    if status == 500:
+        if msg == "今天已完成签到，请勿重复操作":
+            return "already", f"{msg}（HTTP 500）"
+        if isinstance(data, dict):
+            detail = "JSON 响应未确认签到"
+            api_status = data.get("status")
+            if type(api_status) is int and 100 <= api_status <= 599:
+                detail += f"，业务状态 {api_status}"
+        elif response.headers.get("Content-Type", "").lower().startswith("text/html"):
+            detail = "返回了 HTML 错误页"
+        else:
+            detail = "响应中没有可识别的 JSON 签到结果"
+        return "failure", f"NodeSeek 返回 HTTP 500（{detail}）。"
 
-    msg = str(data.get("message") or "").replace(cookie, "[已隐藏]")
-    msg = " ".join(msg.split())
+    if not isinstance(data, dict):
+        return "failure", f"NodeSeek 返回了无法识别的响应（HTTP {status}）。"
     if data.get("status") == 404 or "请先登录" in msg:
         return "failure", "Cookie 已失效，请更新。"
-    if response.status_code == 404:
-        return "failure", "NodeSeek 返回 HTTP 404。"
+    if status == 404:
+        return "failure", http_error
     if "已完成签到" in msg or "已签到" in msg:
         return "already", msg
     if data.get("success") or "鸡腿" in msg:
